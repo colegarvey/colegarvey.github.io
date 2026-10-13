@@ -1,37 +1,43 @@
-// const footer = document.getElementById("social-footer");
+/* Shared behaviour: mobile nav toggle + footer year. */
 
-// window.addEventListener("scroll", () => {
-// const scrollPos = window.innerHeight + window.scrollY;
-// const pageHeight = document.body.offsetHeight;
+function initNavToggle() {
+  const nav = document.querySelector(".floating-nav");
+  const toggle = document.querySelector(".nav-toggle");
+  if (!nav || !toggle) return;
 
-// if (scrollPos >= pageHeight - 5) {
-//     footer.classList.add("show");
-// } else {
-//     footer.classList.remove("show");
-// }
-// });
+  const setOpen = (open) => {
+    nav.classList.toggle("is-open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+  };
 
-function initFooterWatcher() {
-const footer = document.getElementById("social-footer");
+  toggle.addEventListener("click", () => {
+    setOpen(toggle.getAttribute("aria-expanded") !== "true");
+  });
 
-window.addEventListener("scroll", () => {
-    const scrollPos = window.innerHeight + window.scrollY;
-    const pageHeight = document.body.offsetHeight;
-
-    if (scrollPos >= pageHeight - 10) {
-    footer.classList.add("show");
-    } else {
-    footer.classList.remove("show");
+  // Close on Escape or when a link is followed.
+  nav.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      setOpen(false);
+      toggle.focus();
     }
-});
+  });
+
+  nav.querySelectorAll(".nav-links a").forEach((link) => {
+    link.addEventListener("click", () => setOpen(false));
+  });
+
+  // Reset state when the viewport grows past the mobile breakpoint.
+  window.matchMedia("(min-width: 641px)").addEventListener("change", (e) => {
+    if (e.matches) setOpen(false);
+  });
 }
 
-// Run on full load
-window.addEventListener("DOMContentLoaded", initFooterWatcher);
-
-// Run AGAIN when returning from another page (cache restore)
-window.addEventListener("pageshow", (e) => {
-if (e.persisted) {
-    initFooterWatcher();
+function initFooterYear() {
+  const year = document.getElementById("footer-year");
+  if (year) year.textContent = String(new Date().getFullYear());
 }
+
+window.addEventListener("DOMContentLoaded", () => {
+  initNavToggle();
+  initFooterYear();
 });

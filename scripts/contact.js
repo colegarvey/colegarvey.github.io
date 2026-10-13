@@ -1,33 +1,63 @@
-document.getElementById("contactForm").addEventListener("submit", async (e) => {
+/* Contact form: character counter + submit to the Cloudflare Worker. */
+
+const WORKER_URL = "https://contact-message.colemiester19.workers.dev";
+const MIN_LENGTH = 10;
+
+const form = document.getElementById("contactForm");
+const textarea = document.getElementById("message");
+const counter = document.getElementById("charCount");
+const sendBtn = document.getElementById("sendBtn");
+const status = document.getElementById("statusMessage");
+
+function setStatus(text, state) {
+  status.textContent = text;
+  status.classList.remove("is-success", "is-error");
+  if (state) status.classList.add(state);
+}
+
+function syncFormState() {
+  counter.textContent = String(textarea.value.length);
+  sendBtn.disabled = textarea.value.trim().length < MIN_LENGTH;
+}
+
+textarea.addEventListener("input", syncFormState);
+syncFormState(); // Handle values restored by the browser on back-navigation.
+
+form.addEventListener("submit", async (e) => {
   e.preventDefault();
 
-  const message = document.getElementById("message").value.trim();
-  const status = document.getElementById("statusMessage");
+  const message = textarea.value.trim();
+  if (message.length < MIN_LENGTH) {
+    setStatus(`Please write at least ${MIN_LENGTH} characters.`, "is-error");
+    return;
+  }
 
-  const workerUrl = "https://contact-message.colemiester19.workers.dev";
-
-//   if (message.length < 10) {
-//     // status.textContent = "Message must be at least 10 characters.";
-//     return;
-//   }
-
-  status.textContent = "Sending...";
+  sendBtn.disabled = true;
+  setStatus("Sending…");
 
   try {
-    const res = await fetch(workerUrl, {
+    const res = await fetch(WORKER_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message })
+      body: JSON.stringify({ message }),
     });
 
     if (res.ok) {
-      status.textContent = "Message sent!";
-      document.getElementById("message").value = "";
-      document.getElementById("charCount").textContent = "0";
+      setStatus("Message sent — thanks for reaching out.", "is-success");
+      textarea.value = "";
+      syncFormState();
     } else {
-      status.textContent = "Failed to send message.";
+      setStatus(
+        "Something went wrong sending that. You can email me instead at c.garvey19@gmail.com.",
+        "is-error"
+      );
+      sendBtn.disabled = false;
     }
   } catch (err) {
-    status.textContent = "Failed to send message.";
+    setStatus(
+      "Couldn't reach the server. You can email me instead at c.garvey19@gmail.com.",
+      "is-error"
+    );
+    sendBtn.disabled = false;
   }
 });
